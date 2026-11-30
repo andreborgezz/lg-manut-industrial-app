@@ -61,20 +61,55 @@ const selectLinha = `select
      left join solicitantes s on s.id = o.solicitante_id
      left join mecanicos m on m.id = o.mecanico_id`
 
-export const listar = async (busca = '', status?: string, dataInicio?: string, dataFim?: string): Promise<OrcamentoLinha[]> => {
+export type ListarOrcamentosResultado = {
+  dados: OrcamentoLinha[]
+  total: number
+  pagina: number
+  totalPaginas: number
+}
+
+export const listar = async (
+  busca = '',
+  status?: string,
+  dataInicio?: string,
+  dataFim?: string,
+  pagina = 1,
+  limite = 50,
+): Promise<ListarOrcamentosResultado> => {
   const statusFiltrado = status ? (status as Status) : null
   const inicio = dataInicio || null
   const fim = dataFim || null
-  const { rows } = await pool.query(
-    `${selectLinha}
-     where (e.nome ilike $1 or o.numero::text ilike $1 or o.maquina ilike $1)
+  const offset = (pagina - 1) * limite
+
+  const where = `where (e.nome ilike $1 or o.numero::text ilike $1 or o.maquina ilike $1)
        and ($2::text is null or o.status = $2)
        and ($3::date is null or o.entrada_em >= $3::date)
-       and ($4::date is null or o.entrada_em <= $4::date)
-     order by o.numero desc`,
-    [`%${busca}%`, statusFiltrado, inicio, fim]
-  )
-  return rows
+       and ($4::date is null or o.entrada_em <= $4::date)`
+  const params = [`%${busca}%`, statusFiltrado, inicio, fim]
+
+  const [{ rows }, { rows: countRows }] = await Promise.all([
+    pool.query(
+      `${selectLinha} ${where} order by o.numero desc limit $5 offset $6`,
+      [...params, limite, offset]
+    ),
+    pool.query(
+      `select count(*)::int as total
+       from orcamentos o
+       join empresas e on e.id = o.empresa_id
+       left join solicitantes s on s.id = o.solicitante_id
+       left join mecanicos m on m.id = o.mecanico_id
+       ${where}`,
+      params
+    ),
+  ])
+
+  const total = countRows[0].total as number
+  return {
+    dados: rows,
+    total,
+    pagina,
+    totalPaginas: Math.ceil(total / limite),
+  }
 }
 
 export const buscarLinha = async (id: number): Promise<OrcamentoLinha | undefined> => {
@@ -115,6 +150,37 @@ const validarVinculos = async (empresaId: number, solicitanteId?: number | null,
     if (mec.rowCount === 0) throw new AppError('mecânico não encontrado', 404)
     if (!mec.rows[0].ativo) throw new AppError('mecânico está inativo', 400)
   }
+}
+
+export type MetricasOrcamentos = {
+  total: number
+  abertos: number
+  aprovados: number
+  recusados: number
+  entregues: number
+  valorTotal: string
+  valorMes: string
+  totalMes: number
+}
+
+export const metricas = async (): Promise<MetricasOrcamentos> => {
+  const { rows } = await pool.query(`
+    select
+      count(*)::int                                                             as total,
+      count(*) filter (where status = 'ABERTO')::int                          as abertos,
+      count(*) filter (where status = 'APROVADO')::int                        as aprovados,
+      count(*) filter (where status = 'RECUSADO')::int                        as recusados,
+      count(*) filter (where status = 'ENTREGUE')::int                        as entregues,
+      coalesce(sum(valor), 0)::text                                            as "valorTotal",
+      coalesce(sum(valor) filter (
+        where date_trunc('month', entrada_em) = date_trunc('month', current_date)
+      ), 0)::text                                                              as "valorMes",
+      count(*) filter (
+        where date_trunc('month', entrada_em) = date_trunc('month', current_date)
+      )::int                                                                   as "totalMes"
+    from orcamentos
+  `)
+  return rows[0]
 }
 
 export const listarRecentes = async (empresaId: number, limite = 5): Promise<{ id: number; numero: number; titulo: string | null; escopo: string | null; valor: string | null }[]> => {

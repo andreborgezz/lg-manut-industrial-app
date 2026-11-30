@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import './Layout.css'
 
 function obterBreadcrumb(pathname: string): string {
+  if (pathname.startsWith('/metricas')) return 'Métricas'
   if (pathname.startsWith('/orcamentos')) return 'Orçamentos'
   if (pathname.startsWith('/empresas')) return 'Empresas'
   if (pathname.startsWith('/mecanicos')) return 'Mecânicos'
