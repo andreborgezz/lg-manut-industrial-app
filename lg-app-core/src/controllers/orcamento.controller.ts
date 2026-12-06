@@ -10,12 +10,20 @@ export const listar = async (req: Request, res: Response): Promise<void> => {
     res.json(await service.listarRecentes(empresaId, recentes))
     return
   }
+  const pagina = req.query.pagina ? Math.max(1, Number(req.query.pagina)) : 1
+  const limite = req.query.limite ? Math.min(200, Math.max(1, Number(req.query.limite))) : 50
   res.json(await service.listar(
     textoQuery(req.query.busca),
     textoQuery(req.query.status),
     textoQuery(req.query.dataInicio),
     textoQuery(req.query.dataFim),
+    pagina,
+    limite,
   ))
+}
+
+export const metricas = async (_req: Request, res: Response): Promise<void> => {
+  res.json(await service.metricas())
 }
 
 export const proximoNumero = async (_req: Request, res: Response): Promise<void> => {

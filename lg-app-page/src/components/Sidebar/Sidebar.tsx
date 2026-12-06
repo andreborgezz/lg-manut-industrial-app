@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { FileText, Building2, Wrench, X } from 'lucide-react'
+import { LayoutDashboard, FileText, Building2, Wrench, X } from 'lucide-react'
 import './Sidebar.css'
 
 type SidebarProps = {
@@ -37,8 +37,16 @@ export function Sidebar({ aberta = true, onFechar }: SidebarProps) {
       <nav className="sidebar-nav">
         <div className="sidebar-secao">
           <span className="sidebar-secao-rotulo">Operação</span>
-          <NavLink 
-            to="/orcamentos" 
+          <NavLink
+            to="/metricas"
+            className={({ isActive }) => `sidebar-item ${isActive ? 'active' : ''}`}
+            title="Métricas"
+          >
+            <LayoutDashboard size={16} />
+            <span className="sidebar-item-texto">Métricas</span>
+          </NavLink>
+          <NavLink
+            to="/orcamentos"
             className={({ isActive }) => `sidebar-item ${isActive ? 'active' : ''}`}
             title="Orçamentos"
           >

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Calendar,
@@ -33,7 +33,6 @@ import {
 import { CelulaEditavel, type Opcao } from '../CelulaEditavel/CelulaEditavel'
 import { EnviarEmailModal } from '../EnviarEmailModal/EnviarEmailModal'
 import { useToast } from '../Toast/Toast'
-import { normalizarTexto } from '../../utils/texto'
 import './OrcamentosTable.css'
 
 const statusOpcoes: Opcao[] = (['ABERTO', 'APROVADO', 'RECUSADO'] as Status[]).map((v) => ({
@@ -512,6 +511,10 @@ export function OrcamentosTable({
   const toast = useToast()
   const [todosOrcamentos, setTodosOrcamentos] = useState<OrcamentoLinha[]>([])
   const [carregandoDados, setCarregandoDados] = useState(true)
+  const [pagina, setPagina] = useState(1)
+  const [limite] = useState(20)
+  const [totalPaginas, setTotalPaginas] = useState(1)
+  const [totalRegistros, setTotalRegistros] = useState(0)
   const [busca, setBusca] = useState('')
   const [status, setStatus] = useState('')
   const [chipPeriodo, setChipPeriodo] = useState('')
@@ -522,9 +525,7 @@ export function OrcamentosTable({
   const [popoverPeriodoAberto, setPopoverPeriodoAberto] = useState(false)
   const [popoverStatusAberto, setPopoverStatusAberto] = useState(false)
   const [erro, setErro] = useState('')
-  const [aviso, setAviso] = useState('')
   const [mecanicos, setMecanicos] = useState<Mecanico[]>([])
-  const [urlPdfBloqueado, setUrlPdfBloqueado] = useState<string | null>(null)
   const [orcamentoParaEmail, setOrcamentoParaEmail] = useState<OrcamentoLinha | null>(null)
   const [orcamentoParaExcluir, setOrcamentoParaExcluir] = useState<OrcamentoLinha | null>(null)
   const [excluindo, setExcluindo] = useState(false)
@@ -534,14 +535,8 @@ export function OrcamentosTable({
   useEffect(() => {
     listarMecanicos()
       .then(setMecanicos)
-      .catch((e) => setAviso(e.message))
+      .catch((e) => toast.mostrar({ tipo: 'erro', mensagem: e.message }))
   }, [])
-
-  useEffect(() => {
-    if (!aviso) return
-    const t = setTimeout(() => setAviso(''), 6000)
-    return () => clearTimeout(t)
-  }, [aviso])
 
   // Fecha popovers ao clicar fora
   useEffect(() => {
@@ -633,7 +628,7 @@ export function OrcamentosTable({
         })
       }
     } catch (e) {
-      setAviso(`Orçamento ${o.numero}: ${e instanceof Error ? e.message : 'erro ao salvar'}`)
+      toast.mostrar({ tipo: 'erro', mensagem: `Orçamento ${o.numero}: ${e instanceof Error ? e.message : 'erro ao salvar'}` })
       throw e
     }
   }
@@ -646,7 +641,7 @@ export function OrcamentosTable({
       if (acao === 'duplicar') onDuplicar?.(completo, o.numero)
       else onEditar?.(completo, o.numero)
     } catch (e) {
-      setAviso(`Orçamento ${o.numero}: ${e instanceof Error ? e.message : 'erro ao carregar'}`)
+      toast.mostrar({ tipo: 'erro', mensagem: `Orçamento ${o.numero}: ${e instanceof Error ? e.message : 'erro ao carregar'}` })
     } finally {
       setCarregandoAcao(null)
     }
@@ -656,6 +651,11 @@ export function OrcamentosTable({
   async function gerarPdf(o: OrcamentoLinha) {
     setGerandoPdf(o.id)
     setUrlPdfBloqueado(null)
+    const toastId = toast.mostrar({
+      tipo: 'info',
+      mensagem: `Gerando PDF do orçamento #${o.numero}…`,
+      duracao: 60000,
+    })
     try {
       let url: string
       try {
@@ -668,13 +668,25 @@ export function OrcamentosTable({
           anteriores.map((item) => (item.id === o.id ? { ...item, temPdf: true } : item))
         )
       }
+      toast.fechar(toastId)
       const janela = window.open(url, '_blank')
       if (!janela) {
         setUrlPdfBloqueado(url)
-        setAviso('PDF pronto! O navegador bloqueou a abertura automática.')
+        toast.mostrar({
+          tipo: 'info',
+          mensagem: 'PDF pronto! O navegador bloqueou a abertura automática.',
+          acaoLabel: 'Abrir PDF',
+          onAcao: () => window.open(url, '_blank'),
+        })
+      } else {
+        toast.mostrar({ tipo: 'sucesso', mensagem: `PDF #${o.numero} aberto com sucesso.` })
       }
     } catch (e) {
-      setAviso(`Orçamento ${o.numero}: ${e instanceof Error ? e.message : 'erro ao abrir PDF'}`)
+      toast.fechar(toastId)
+      toast.mostrar({
+        tipo: 'erro',
+        mensagem: `Orçamento ${o.numero}: ${e instanceof Error ? e.message : 'erro ao gerar PDF'}`,
+      })
     } finally {
       setGerandoPdf(null)
     }
@@ -695,7 +707,7 @@ export function OrcamentosTable({
         mensagem: `Orçamento nº ${alvo.numero} excluído.`,
       })
     } catch (e) {
-      setAviso(`Orçamento ${alvo.numero}: ${e instanceof Error ? e.message : 'erro ao excluir'}`)
+      toast.mostrar({ tipo: 'erro', mensagem: `Orçamento ${alvo.numero}: ${e instanceof Error ? e.message : 'erro ao excluir'}` })
       setOrcamentoParaExcluir(null)
     } finally {
       setExcluindo(false)
@@ -721,35 +733,29 @@ export function OrcamentosTable({
     dataFim,
   }
 
+  // Resetar página quando filtros mudam
+  useEffect(() => {
+    setPagina(1)
+  }, [status, dataInicio, dataFim, busca])
+
   useEffect(() => {
     let cancelado = false
     setCarregandoDados(true)
-    listarOrcamentos(filtro)
-      .then((dados) => {
+    listarOrcamentos({ ...filtro, busca: busca.trim() || undefined, pagina, limite })
+      .then((resultado) => {
         if (cancelado) return
-        setTodosOrcamentos(dados)
+        setTodosOrcamentos(resultado.dados)
+        setTotalPaginas(resultado.totalPaginas)
+        setTotalRegistros(resultado.total)
         setErro('')
       })
       .catch((e) => !cancelado && setErro(e.message))
       .finally(() => !cancelado && setCarregandoDados(false))
     return () => { cancelado = true }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, dataInicio, dataFim, refresh])
+  }, [status, dataInicio, dataFim, busca, pagina, limite, refresh])
 
-  // filtro instantâneo conforme os caracteres digitados (ignora acentos)
-  const linhas = useMemo(() => {
-    const termo = normalizarTexto(busca.trim())
-    if (!termo) return todosOrcamentos
-    const semHashtag = termo.startsWith('#') ? termo.slice(1) : termo
-    return todosOrcamentos.filter((o) =>
-      normalizarTexto(o.empresa).includes(termo) ||
-      normalizarTexto(o.solicitante).includes(termo) ||
-      normalizarTexto(o.maquina).includes(termo) ||
-      normalizarTexto(o.mecanico).includes(termo) ||
-      normalizarTexto(o.numeroPedido).includes(termo) ||
-      String(o.numero).includes(semHashtag)
-    )
-  }, [todosOrcamentos, busca])
+  const linhas = todosOrcamentos
 
   const totalFiltrado = linhas.reduce((acc, o) => acc + (o.valor ? Number(o.valor) : 0), 0)
 
@@ -1067,11 +1073,61 @@ export function OrcamentosTable({
           </table>
         </div>
 
-        {/* Rodapé da tabela: barra de status fixa */}
+        {/* Rodapé da tabela: contagem + paginação + total */}
         <div className="orc-table-rodape">
           <span className="orc-table-contagem">
-            {linhas.length} {linhas.length === 1 ? 'orçamento listado' : 'orçamentos listados'}
+            {totalRegistros === 0
+              ? '0 orçamentos'
+              : `${(pagina - 1) * limite + 1}–${Math.min(pagina * limite, totalRegistros)} de ${totalRegistros} orçamento${totalRegistros !== 1 ? 's' : ''}`
+            }
           </span>
+
+          {totalPaginas > 1 && (
+            <div className="orc-paginacao">
+              <button
+                type="button"
+                className="orc-pag-btn"
+                disabled={pagina === 1}
+                onClick={() => setPagina(1)}
+                title="Primeira página"
+              >«</button>
+              <button
+                type="button"
+                className="orc-pag-btn"
+                disabled={pagina === 1}
+                onClick={() => setPagina((p) => p - 1)}
+                title="Página anterior"
+              >‹</button>
+              {Array.from({ length: Math.min(5, totalPaginas) }, (_, i) => {
+                const inicio = Math.max(1, Math.min(pagina - 2, totalPaginas - 4))
+                const p = inicio + i
+                if (p > totalPaginas) return null
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    className={`orc-pag-btn ${pagina === p ? 'orc-pag-ativo' : ''}`}
+                    onClick={() => setPagina(p)}
+                  >{p}</button>
+                )
+              })}
+              <button
+                type="button"
+                className="orc-pag-btn"
+                disabled={pagina === totalPaginas}
+                onClick={() => setPagina((p) => p + 1)}
+                title="Próxima página"
+              >›</button>
+              <button
+                type="button"
+                className="orc-pag-btn"
+                disabled={pagina === totalPaginas}
+                onClick={() => setPagina(totalPaginas)}
+                title="Última página"
+              >»</button>
+            </div>
+          )}
+
           <span className="orc-table-total">
             Total acumulado: <strong className="tabular-nums">{totalFiltrado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</strong>
           </span>

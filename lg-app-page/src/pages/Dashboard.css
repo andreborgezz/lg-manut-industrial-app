@@ -1,0 +1,217 @@
+.dash-page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.dash-header {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.dash-titulo {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--cor-texto);
+  letter-spacing: -0.3px;
+}
+
+.dash-mes {
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+}
+
+.dash-mes strong {
+  color: var(--cor-texto);
+  font-weight: 600;
+}
+
+/* Cards */
+.dash-cards {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .dash-cards { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 680px) {
+  .dash-cards { grid-template-columns: repeat(2, 1fr); }
+}
+
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px 14px;
+  border-radius: var(--raio-card);
+  border: 1px solid transparent;
+}
+
+.dash-card-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.dash-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dash-card-label {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  opacity: 0.7;
+  line-height: 1.3;
+}
+
+.dash-card-valor {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Variantes de card */
+.card-neutro {
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda);
+  color: var(--cor-texto);
+}
+.card-neutro .dash-card-icone { background: var(--cor-cabecalho-tabela); color: var(--cor-texto-secundario); }
+
+.card-aberto {
+  background: var(--cor-status-aberto-fundo);
+  border-color: var(--cor-status-aberto-borda);
+  color: var(--cor-status-aberto-texto);
+}
+.card-aberto .dash-card-icone { background: #e2e8f0; color: var(--cor-status-aberto-texto); }
+
+.card-aprovado {
+  background: var(--cor-status-aprovado-fundo);
+  border-color: var(--cor-status-aprovado-borda);
+  color: var(--cor-status-aprovado-texto);
+}
+.card-aprovado .dash-card-icone { background: #d1fae5; color: var(--cor-status-aprovado-texto); }
+
+.card-recusado {
+  background: var(--cor-status-recusado-fundo);
+  border-color: var(--cor-status-recusado-borda);
+  color: var(--cor-status-recusado-texto);
+}
+.card-recusado .dash-card-icone { background: #fee2e2; color: var(--cor-status-recusado-texto); }
+
+.card-entregue {
+  background: var(--cor-status-entregue-fundo);
+  border-color: var(--cor-status-entregue-borda);
+  color: var(--cor-status-entregue-texto);
+}
+.card-entregue .dash-card-icone { background: #dbeafe; color: var(--cor-status-entregue-texto); }
+
+.card-valor {
+  background: var(--cor-ambar-fundo);
+  border-color: var(--cor-ambar-borda);
+  color: #78350f;
+}
+.card-valor .dash-card-icone { background: #fde68a; color: #92400e; }
+
+/* Seção de recentes */
+.dash-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dash-secao-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dash-secao-titulo {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--cor-texto);
+}
+
+.dash-tabela-wrap {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-card);
+  overflow: hidden;
+}
+
+.dash-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.dash-tabela thead {
+  background: var(--cor-cabecalho-tabela);
+}
+
+.dash-tabela th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cor-texto-secundario);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+.dash-tabela td {
+  padding: 11px 14px;
+  border-top: 1px solid var(--cor-borda);
+  color: var(--cor-texto);
+}
+
+.dash-tabela-linha {
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.dash-tabela-linha:hover td {
+  background: var(--cor-superficie-subtil);
+}
+
+.dash-cell-num {
+  font-weight: 600;
+  color: var(--cor-texto-secundario);
+  white-space: nowrap;
+}
+
+.dash-cell-maquina {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-tabela-vazia {
+  text-align: center;
+  color: var(--cor-texto-suave);
+  padding: 32px !important;
+}
+
+.dash-carregando {
+  color: var(--cor-texto-suave);
+  padding: 32px 0;
+  text-align: center;
+  font-size: 13px;
+}

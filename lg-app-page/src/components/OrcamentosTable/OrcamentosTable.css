@@ -597,21 +597,62 @@ th.col-fixa-acoes {
    Rodapé da Tabela como Barra de Status
    ========================================================================== */
 .orc-table-rodape {
-  height: 38px;
+  min-height: 42px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 0 16px;
   background-color: var(--cor-cabecalho-tabela);
   border-top: 1px solid var(--cor-borda-forte);
   font-size: 12px;
   color: var(--cor-texto-secundario);
+  flex-wrap: wrap;
 }
 
 .orc-table-total strong {
   color: var(--cor-marinho);
   font-weight: 700;
   margin-left: 6px;
+}
+
+/* Paginação */
+.orc-paginacao {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.orc-pag-btn {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+  color: var(--cor-texto-secundario);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: background 0.1s, border-color 0.1s;
+  line-height: 1;
+}
+
+.orc-pag-btn:hover:not(:disabled) {
+  border-color: var(--cor-borda-forte);
+  background: #edf0f4;
+  color: var(--cor-texto);
+}
+
+.orc-pag-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.orc-pag-ativo {
+  background: var(--cor-marinho) !important;
+  color: #fff !important;
+  border-color: var(--cor-marinho) !important;
 }
 
 /* ==========================================================================

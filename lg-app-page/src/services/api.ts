@@ -29,16 +29,41 @@ export type FiltroPeriodo = {
   dataFim?: string
 }
 
-export async function listarOrcamentos(filtro: FiltroPeriodo): Promise<OrcamentoLinha[]> {
+export type OrcamentosPaginados = {
+  dados: OrcamentoLinha[]
+  total: number
+  pagina: number
+  totalPaginas: number
+}
+
+export type MetricasOrcamentos = {
+  total: number
+  abertos: number
+  aprovados: number
+  recusados: number
+  entregues: number
+  valorTotal: string
+  valorMes: string
+  totalMes: number
+}
+
+export async function listarOrcamentos(
+  filtro: FiltroPeriodo & { pagina?: number; limite?: number }
+): Promise<OrcamentosPaginados> {
   const params = new URLSearchParams()
   if (filtro.busca) params.set('busca', filtro.busca)
   if (filtro.status) params.set('status', filtro.status)
   if (filtro.dataInicio) params.set('dataInicio', filtro.dataInicio)
   if (filtro.dataFim) params.set('dataFim', filtro.dataFim)
+  if (filtro.pagina) params.set('pagina', String(filtro.pagina))
+  if (filtro.limite) params.set('limite', String(filtro.limite))
   const res = await fetch(`${API}/orcamentos?${params}`, { credentials: 'include' })
   if (!res.ok) throw new Error('erro ao listar orçamentos')
   return res.json()
 }
+
+export const buscarMetricasOrcamentos = () =>
+  chamar<MetricasOrcamentos>('/orcamentos/metricas')
 
 export type EmpresaContato = {
   id: number
