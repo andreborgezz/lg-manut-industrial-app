@@ -6,6 +6,14 @@ import { buscarPorId } from './orcamento.service'
 import { gerarPdfOrcamento } from './pdf.service'
 import { nomeArquivoDownload } from '../pdf/orcamento.template'
 import { enviarPdf } from './storage.service'
+import {
+  escaparHtml,
+  obterConfiguracaoEmail,
+  renderizarPlaceholders,
+  textoParaHtml,
+  type DadosTemplateEmail,
+} from './configuracaoEmail.service'
+import { enviarEmailSchema, type EnviarEmailInput } from '../models/configuracaoEmail.schema'
 
 function obterResend() {
   if (!env.RESEND_API_KEY) {
@@ -21,21 +29,19 @@ function formatarMoeda(v: string | number | null | undefined): string {
   return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
-export type EnviarEmailOrcamentoOptions = {
-  destinatario?: string
-  mensagemPersonalizada?: string
+type InfoComplementarRow = {
+  empresaNome: string | null
+  empresaEmail: string | null
+  solicitanteNome: string | null
+  solicitanteEmail: string | null
 }
 
-export async function enviarEmailOrcamento(
-  orcamentoId: number,
-  options?: EnviarEmailOrcamentoOptions
-) {
+async function carregarDadosEmailOrcamento(orcamentoId: number) {
   const orc = await buscarPorId(orcamentoId)
   if (!orc) throw new AppError('Orçamento não encontrado', 404)
 
-  // Consulta informações complementares da empresa e solicitante
-  const { rows: infoRows } = await pool.query(
-    `select 
+  const { rows: infoRows } = await pool.query<InfoComplementarRow>(
+    `select
        e.nome as "empresaNome",
        e.email as "empresaEmail",
        s.nome as "solicitanteNome",
@@ -46,12 +52,121 @@ export async function enviarEmailOrcamento(
      where o.id = $1`,
     [orcamentoId]
   )
-  const info = infoRows[0] || {}
+  const info: InfoComplementarRow = infoRows[0] ?? {
+    empresaNome: null,
+    empresaEmail: null,
+    solicitanteNome: null,
+    solicitanteEmail: null,
+  }
 
-  const para = (options?.destinatario || info.solicitanteEmail || info.empresaEmail || 'borges01andre@gmail.com').trim()
+  const empresaNome = info.empresaNome || 'Prezado(a) Cliente'
+  const contatoNome = info.solicitanteNome || info.empresaNome || 'Prezado(a) Cliente'
+  const tituloDesc = orc.titulo || orc.maquina || 'Manutenção Industrial'
+  const valorFormatado = formatarMoeda(orc.valor)
+  const prazoTexto = orc.prazoDias
+    ? `${orc.prazoDias} dia(s)${orc.fimDeSemana ? ' (incluindo fins de semana)' : ' úteis'}`
+    : 'A combinar'
+
+  const dadosTemplate: DadosTemplateEmail = {
+    numero: String(orc.numero),
+    empresa: empresaNome,
+    contato: contatoNome,
+    maquina: orc.maquina || '-',
+    servico: tituloDesc,
+    valor: valorFormatado,
+    prazo: prazoTexto,
+  }
+
+  const nomeArquivo = `${nomeArquivoDownload(orc.numero, orc.titulo, info.empresaNome)}.pdf`
+  const destinatarioPadrao = (info.solicitanteEmail || info.empresaEmail || '').trim()
+
+  return {
+    orc,
+    info,
+    empresaNome,
+    tituloDesc,
+    valorFormatado,
+    prazoTexto,
+    dadosTemplate,
+    nomeArquivo,
+    destinatarioPadrao,
+  }
+}
+
+export type RascunhoEmailOrcamento = {
+  destinatario: string
+  assunto: string
+  saudacao: string
+  corpo: string
+  assinatura: string
+  incluirResumo: boolean
+  resumo: {
+    numero: number
+    empresa: string
+    contato: string | null
+    maquina: string | null
+    servico: string
+    prazo: string
+    valor: string
+    nomeArquivo: string
+  }
+}
+
+export async function prepararRascunhoEmail(orcamentoId: number): Promise<RascunhoEmailOrcamento> {
+  const [dados, config] = await Promise.all([
+    carregarDadosEmailOrcamento(orcamentoId),
+    obterConfiguracaoEmail(),
+  ])
+
+  const { orc, info, empresaNome, tituloDesc, valorFormatado, prazoTexto, dadosTemplate, nomeArquivo, destinatarioPadrao } =
+    dados
+
+  return {
+    destinatario: destinatarioPadrao,
+    assunto: renderizarPlaceholders(config.assunto, dadosTemplate),
+    saudacao: renderizarPlaceholders(config.saudacao, dadosTemplate),
+    corpo: renderizarPlaceholders(config.corpo, dadosTemplate),
+    assinatura: renderizarPlaceholders(config.assinatura, dadosTemplate),
+    incluirResumo: config.incluirResumo,
+    resumo: {
+      numero: orc.numero,
+      empresa: empresaNome,
+      contato: info.solicitanteNome || null,
+      maquina: orc.maquina || null,
+      servico: tituloDesc,
+      prazo: prazoTexto,
+      valor: valorFormatado,
+      nomeArquivo,
+    },
+  }
+}
+
+export type EnviarEmailOrcamentoOptions = EnviarEmailInput
+
+export async function enviarEmailOrcamento(
+  orcamentoId: number,
+  options?: EnviarEmailOrcamentoOptions
+) {
+  const opts = enviarEmailSchema.parse(options ?? {})
+
+  const [dados, config] = await Promise.all([
+    carregarDadosEmailOrcamento(orcamentoId),
+    obterConfiguracaoEmail(),
+  ])
+
+  const { orc, empresaNome, tituloDesc, valorFormatado, prazoTexto, dadosTemplate, nomeArquivo, destinatarioPadrao } =
+    dados
+
+  const para = (opts.destinatario || destinatarioPadrao).trim()
   if (!para || !para.includes('@')) {
     throw new AppError('Destinatário de e-mail inválido', 400)
   }
+
+  const assuntoFinal = renderizarPlaceholders(opts.assunto ?? config.assunto, dadosTemplate)
+  const saudacaoFinal = renderizarPlaceholders(opts.saudacao ?? config.saudacao, dadosTemplate)
+  const corpoFinal = renderizarPlaceholders(opts.corpo ?? config.corpo, dadosTemplate)
+  const assinaturaFinal = renderizarPlaceholders(opts.assinatura ?? config.assinatura, dadosTemplate)
+  const incluirResumoFinal = opts.incluirResumo ?? config.incluirResumo
 
   // Gera o buffer do PDF
   const pdfBuffer = await gerarPdfOrcamento({
@@ -74,17 +189,6 @@ export async function enviarEmailOrcamento(
     console.warn('Aviso: Não foi possível persistir no storage R2:', err)
   }
 
-  const empresaNome = info.empresaNome || 'Prezado(a) Cliente'
-  const solicitanteNome = info.solicitanteNome ? `${info.solicitanteNome}` : ''
-  const saudacaoNome = solicitanteNome || empresaNome
-  const tituloDesc = orc.titulo || orc.maquina || 'Manutenção Industrial'
-  const valorFormatado = formatarMoeda(orc.valor)
-  const prazoTexto = orc.prazoDias
-    ? `${orc.prazoDias} dia(s)${orc.fimDeSemana ? ' (incluindo fins de semana)' : ' úteis'}`
-    : 'A combinar'
-
-  const assunto = `Orçamento nº ${orc.numero} - ${tituloDesc} | LG Manutenção Industrial`
-
   const html = `
     <!DOCTYPE html>
     <html lang="pt-BR">
@@ -93,7 +197,7 @@ export async function enviarEmailOrcamento(
       <style>
         body {
           font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
-          background-color: #f8fafc;
+          background-color: #f0f2f5;
           margin: 0;
           padding: 24px;
           color: #1e293b;
@@ -108,10 +212,10 @@ export async function enviarEmailOrcamento(
           box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
         }
         .header {
-          background-color: #0f172a;
+          background-color: #111317;
           color: #ffffff;
           padding: 24px 32px;
-          border-bottom: 4px solid #2563eb;
+          border-bottom: 4px solid #ee9c00;
         }
         .header h1 {
           margin: 0;
@@ -122,7 +226,7 @@ export async function enviarEmailOrcamento(
         .header p {
           margin: 6px 0 0 0;
           font-size: 13px;
-          color: #94a3b8;
+          color: #cbd5e1;
         }
         .content {
           padding: 32px;
@@ -136,11 +240,12 @@ export async function enviarEmailOrcamento(
         .lead {
           font-size: 14px;
           color: #475569;
-          line-height: 1.6;
+          line-height: 1.65;
           margin-bottom: 20px;
         }
         .card {
-          background-color: #f1f5f9;
+          background-color: #f8fafc;
+          border: 1px solid #e2e8f0;
           border-radius: 6px;
           padding: 18px 20px;
           margin: 20px 0;
@@ -148,6 +253,7 @@ export async function enviarEmailOrcamento(
         .card-row {
           display: flex;
           justify-content: space-between;
+          gap: 12px;
           padding: 6px 0;
           font-size: 14px;
           border-bottom: 1px solid #e2e8f0;
@@ -165,17 +271,23 @@ export async function enviarEmailOrcamento(
           text-align: right;
         }
         .highlight {
-          color: #2563eb;
+          color: #b46900;
           font-size: 16px;
         }
         .msg-personalizada {
-          background-color: #eff6ff;
-          border-left: 4px solid #3b82f6;
+          background-color: #fef3c7;
+          border-left: 4px solid #ee9c00;
           padding: 12px 16px;
           margin: 20px 0;
           font-size: 14px;
-          color: #1e40af;
+          color: #78350f;
           border-radius: 0 4px 4px 0;
+        }
+        .assinatura {
+          margin-top: 20px;
+          font-size: 14px;
+          color: #334155;
+          line-height: 1.6;
         }
         .anexo-info {
           font-size: 13px;
@@ -201,53 +313,55 @@ export async function enviarEmailOrcamento(
           <p>Orçamento Oficial</p>
         </div>
         <div class="content">
-          <div class="greeting">Olá, ${saudacaoNome}!</div>
-          <div class="lead">
-            Segue em anexo a proposta comercial e orçamento técnico de <strong>nº ${orc.numero}</strong> referente ao atendimento solicitado.
-          </div>
+          ${saudacaoFinal.trim() ? `<div class="greeting">${textoParaHtml(saudacaoFinal)}</div>` : ''}
+          <div class="lead">${textoParaHtml(corpoFinal)}</div>
 
-          ${options?.mensagemPersonalizada ? `
+          ${opts.mensagemPersonalizada ? `
             <div class="msg-personalizada">
               <strong>Observação:</strong><br>
-              ${options.mensagemPersonalizada.replace(/\n/g, '<br>')}
+              ${textoParaHtml(opts.mensagemPersonalizada)}
             </div>
           ` : ''}
 
-          <div class="card">
-            <div class="card-row">
-              <span class="card-label">Orçamento:</span>
-              <span class="card-value">Nº ${orc.numero}</span>
-            </div>
-            <div class="card-row">
-              <span class="card-label">Cliente / Empresa:</span>
-              <span class="card-value">${empresaNome}</span>
-            </div>
-            ${orc.maquina ? `
+          ${incluirResumoFinal ? `
+            <div class="card">
               <div class="card-row">
-                <span class="card-label">Equipamento / Máquina:</span>
-                <span class="card-value">${orc.maquina}</span>
+                <span class="card-label">Orçamento:</span>
+                <span class="card-value">Nº ${escaparHtml(String(orc.numero))}</span>
               </div>
-            ` : ''}
-            <div class="card-row">
-              <span class="card-label">Serviço:</span>
-              <span class="card-value">${tituloDesc}</span>
+              <div class="card-row">
+                <span class="card-label">Cliente / Empresa:</span>
+                <span class="card-value">${escaparHtml(empresaNome)}</span>
+              </div>
+              ${orc.maquina ? `
+                <div class="card-row">
+                  <span class="card-label">Equipamento / Máquina:</span>
+                  <span class="card-value">${escaparHtml(orc.maquina)}</span>
+                </div>
+              ` : ''}
+              <div class="card-row">
+                <span class="card-label">Serviço:</span>
+                <span class="card-value">${escaparHtml(tituloDesc)}</span>
+              </div>
+              <div class="card-row">
+                <span class="card-label">Prazo de Execução:</span>
+                <span class="card-value">${escaparHtml(prazoTexto)}</span>
+              </div>
+              <div class="card-row">
+                <span class="card-label">Valor Total:</span>
+                <span class="card-value highlight">${escaparHtml(valorFormatado)}</span>
+              </div>
             </div>
-            <div class="card-row">
-              <span class="card-label">Prazo de Execução:</span>
-              <span class="card-value">${prazoTexto}</span>
-            </div>
-            <div class="card-row">
-              <span class="card-label">Valor Total:</span>
-              <span class="card-value highlight">${valorFormatado}</span>
-            </div>
-          </div>
+          ` : ''}
+
+          ${assinaturaFinal.trim() ? `<div class="assinatura">${textoParaHtml(assinaturaFinal)}</div>` : ''}
 
           <div class="anexo-info">
-            📎 <strong>Documento em anexo:</strong> O detalhamento completo dos serviços, peças e termos está disponível no arquivo <code>orcamento-${orc.numero}.pdf</code> anexado a esta mensagem.
+            📎 <strong>Documento em anexo:</strong> O detalhamento completo dos serviços, peças e termos está disponível no arquivo <code>${escaparHtml(nomeArquivo)}</code> anexado a esta mensagem.
           </div>
         </div>
         <div class="footer">
-          <p>LG Manutenção Industrial &bull; Este é um e-mail automático emitido pelo sistema de gestão.</p>
+          <p>LG Manutenção Industrial &bull; Sorocaba - SP</p>
         </div>
       </div>
     </body>
@@ -258,11 +372,11 @@ export async function enviarEmailOrcamento(
   const resposta = await resend.emails.send({
     from: env.RESEND_FROM,
     to: [para],
-    subject: assunto,
+    subject: assuntoFinal,
     html,
     attachments: [
       {
-        filename: `${nomeArquivoDownload(orc.numero, orc.titulo, info.empresaNome)}.pdf`,
+        filename: nomeArquivo,
         content: pdfBuffer,
       },
     ],

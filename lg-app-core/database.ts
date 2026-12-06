@@ -32,6 +32,29 @@ export async function connect() {
     await pool.query(
       "UPDATE orcamentos SET status = 'APROVADO' WHERE status = 'ENTREGUE'"
     );
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS configuracoes_email (
+        id int primary key default 1 check (id = 1),
+        assunto text not null,
+        saudacao text not null,
+        corpo text not null,
+        assinatura text not null,
+        incluir_resumo boolean not null default true,
+        atualizado_em timestamptz not null default now()
+      )
+    `);
+    await pool.query(`
+      INSERT INTO configuracoes_email (id, assunto, saudacao, corpo, assinatura, incluir_resumo)
+      VALUES (
+        1,
+        'Orçamento nº {{numero}} - {{servico}} | LG Manutenção Industrial',
+        'Olá, {{contato}}!',
+        E'Segue em anexo a proposta comercial e orçamento técnico de nº {{numero}} referente ao atendimento solicitado.\n\nFicamos à disposição para quaisquer dúvidas ou alinhamentos.',
+        E'Atenciosamente,\nLG Manutenção Industrial • Sorocaba - SP',
+        true
+      )
+      ON CONFLICT (id) DO NOTHING
+    `);
     console.log('Banco de dados conectado');
   } catch (error) {
     console.error('Erro ao conectar ao banco de dados:', error);
