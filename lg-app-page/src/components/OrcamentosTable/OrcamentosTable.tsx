@@ -603,7 +603,6 @@ export function OrcamentosTable({
     try {
       const nova = await atualizarOrcamento(o.id, patch)
       setTodosOrcamentos((ls) => ls.map((l) => (l.id === nova.id ? nova : l)))
-      setAviso('')
 
       if (patch.status && patch.status !== statusAnterior) {
         toast.mostrar({
@@ -616,7 +615,7 @@ export function OrcamentosTable({
               const revertida = await atualizarOrcamento(o.id, { status: statusAnterior })
               setTodosOrcamentos((ls) => ls.map((l) => (l.id === revertida.id ? revertida : l)))
             } catch (e) {
-              setAviso(`Não foi possível desfazer: ${e instanceof Error ? e.message : 'erro'}`)
+              toast.mostrar({ tipo: 'erro', mensagem: `Não foi possível desfazer: ${e instanceof Error ? e.message : 'erro'}` })
             }
           },
         })
@@ -650,7 +649,6 @@ export function OrcamentosTable({
   const [gerandoPdf, setGerandoPdf] = useState<number | null>(null)
   async function gerarPdf(o: OrcamentoLinha) {
     setGerandoPdf(o.id)
-    setUrlPdfBloqueado(null)
     const toastId = toast.mostrar({
       tipo: 'info',
       mensagem: `Gerando PDF do orçamento #${o.numero}…`,
@@ -671,7 +669,6 @@ export function OrcamentosTable({
       toast.fechar(toastId)
       const janela = window.open(url, '_blank')
       if (!janela) {
-        setUrlPdfBloqueado(url)
         toast.mostrar({
           tipo: 'info',
           mensagem: 'PDF pronto! O navegador bloqueou a abertura automática.',
@@ -995,19 +992,6 @@ export function OrcamentosTable({
       )}
 
       {erro && <p className="orc-table-erro">{erro}</p>}
-      {aviso && (
-        <div className="orc-table-aviso" role="alert">
-          <span>
-            {aviso}
-            {urlPdfBloqueado && (
-              <> — <a href={urlPdfBloqueado} target="_blank" rel="noreferrer">Abrir PDF</a></>
-            )}
-          </span>
-          <button type="button" onClick={() => { setAviso(''); setUrlPdfBloqueado(null) }} aria-label="Fechar aviso">
-            <X size={14} />
-          </button>
-        </div>
-      )}
 
       {/* Card da tabela */}
       <div className="orc-table-card">
