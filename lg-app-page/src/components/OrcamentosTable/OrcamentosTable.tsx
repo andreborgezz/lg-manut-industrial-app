@@ -35,7 +35,7 @@ import { EnviarEmailModal } from '../EnviarEmailModal/EnviarEmailModal'
 import { useToast } from '../Toast/Toast'
 import './OrcamentosTable.css'
 
-const statusOpcoes: Opcao[] = (['ABERTO', 'APROVADO', 'RECUSADO'] as Status[]).map((v) => ({
+const statusOpcoes: Opcao[] = (['ABERTO', 'APROVADO', 'RECUSADO', 'ENTREGUE'] as Status[]).map((v) => ({
   valor: v,
   label: v,
 }))
@@ -372,6 +372,43 @@ function montarColunas(
       ),
     },
     {
+      titulo: 'STATUS',
+      largura: '105px',
+      alinhamento: 'center',
+      render: (o) => (
+        <CelulaEditavel
+          tipo="select"
+          rotulo={`Status do orçamento ${o.numero}`}
+          valor={o.status}
+          opcoes={statusOpcoes}
+          renderValor={(v) => <span className={`badge badge-${v.toLowerCase()}`}>{v}</span>}
+          onSalvar={(v) => salvar(o, { status: v as Status })}
+        />
+      ),
+    },
+    {
+      titulo: 'VALOR',
+      largura: '100px',
+      alinhamento: 'right',
+      render: (o) => <span className="tabular-nums orc-col-valor">{moeda(o.valor)}</span>,
+    },
+    {
+      titulo: 'ENTRADA',
+      largura: '85px',
+      alinhamento: 'left',
+      render: (o) => <span className="tabular-nums">{dataBR(o.entradaEm)}</span>,
+    },
+    {
+      titulo: 'MÁQUINA',
+      largura: '130px',
+      alinhamento: 'left',
+      render: (o) => (
+        <span className="orc-texto-truncado orc-col-maquina" title={o.maquina ?? '-'}>
+          {o.maquina ?? '-'}
+        </span>
+      ),
+    },
+    {
       titulo: 'CONTATO',
       largura: '120px',
       alinhamento: 'left',
@@ -380,12 +417,6 @@ function montarColunas(
           {o.solicitante ?? '-'}
         </span>
       ),
-    },
-    {
-      titulo: 'ENTRADA',
-      largura: '85px',
-      alinhamento: 'left',
-      render: (o) => <span className="tabular-nums">{dataBR(o.entradaEm)}</span>,
     },
     {
       titulo: 'Nº PEDIDO',
@@ -399,16 +430,6 @@ function montarColunas(
           className={o.status === 'APROVADO' && !o.numeroPedido ? 'celula-lembrete' : ''}
           onSalvar={(v) => salvar(o, { numeroPedido: v.trim() || null })}
         />
-      ),
-    },
-    {
-      titulo: 'MÁQUINA',
-      largura: '130px',
-      alinhamento: 'left',
-      render: (o) => (
-        <span className="orc-texto-truncado orc-col-maquina" title={o.maquina ?? '-'}>
-          {o.maquina ?? '-'}
-        </span>
       ),
     },
     {
@@ -450,27 +471,6 @@ function montarColunas(
           valor={o.entregaEm ?? ''}
           renderValor={dataBR}
           onSalvar={(v) => salvar(o, { entregaEm: v || null })}
-        />
-      ),
-    },
-    {
-      titulo: 'VALOR',
-      largura: '95px',
-      alinhamento: 'right',
-      render: (o) => <span className="tabular-nums orc-col-valor">{moeda(o.valor)}</span>,
-    },
-    {
-      titulo: 'STATUS',
-      largura: '90px',
-      alinhamento: 'center',
-      render: (o) => (
-        <CelulaEditavel
-          tipo="select"
-          rotulo={`Status do orçamento ${o.numero}`}
-          valor={o.status}
-          opcoes={statusOpcoes}
-          renderValor={(v) => <span className={`badge badge-${v.toLowerCase()}`}>{v}</span>}
-          onSalvar={(v) => salvar(o, { status: v as Status })}
         />
       ),
     },
@@ -603,7 +603,6 @@ export function OrcamentosTable({
     try {
       const nova = await atualizarOrcamento(o.id, patch)
       setTodosOrcamentos((ls) => ls.map((l) => (l.id === nova.id ? nova : l)))
-      setAviso('')
 
       if (patch.status && patch.status !== statusAnterior) {
         toast.mostrar({
@@ -616,7 +615,7 @@ export function OrcamentosTable({
               const revertida = await atualizarOrcamento(o.id, { status: statusAnterior })
               setTodosOrcamentos((ls) => ls.map((l) => (l.id === revertida.id ? revertida : l)))
             } catch (e) {
-              setAviso(`Não foi possível desfazer: ${e instanceof Error ? e.message : 'erro'}`)
+              toast.mostrar({ tipo: 'erro', mensagem: `Não foi possível desfazer: ${e instanceof Error ? e.message : 'erro'}` })
             }
           },
         })
@@ -650,11 +649,11 @@ export function OrcamentosTable({
   const [gerandoPdf, setGerandoPdf] = useState<number | null>(null)
   async function gerarPdf(o: OrcamentoLinha) {
     setGerandoPdf(o.id)
-    setUrlPdfBloqueado(null)
     const toastId = toast.mostrar({
       tipo: 'info',
       mensagem: `Gerando PDF do orçamento #${o.numero}…`,
       duracao: 60000,
+      carregando: true,
     })
     try {
       let url: string
@@ -671,7 +670,6 @@ export function OrcamentosTable({
       toast.fechar(toastId)
       const janela = window.open(url, '_blank')
       if (!janela) {
-        setUrlPdfBloqueado(url)
         toast.mostrar({
           tipo: 'info',
           mensagem: 'PDF pronto! O navegador bloqueou a abertura automática.',
@@ -820,7 +818,9 @@ export function OrcamentosTable({
                     ? 'Status: Aprovado'
                     : status === 'RECUSADO'
                       ? 'Status: Recusado'
-                      : 'Status: Todos'}
+                      : status === 'ENTREGUE'
+                        ? 'Status: Entregue'
+                        : 'Status: Todos'}
               </span>
               <ChevronDown size={12} />
             </button>
@@ -835,6 +835,7 @@ export function OrcamentosTable({
                       { valor: 'ABERTO', label: 'Aberto' },
                       { valor: 'APROVADO', label: 'Aprovado' },
                       { valor: 'RECUSADO', label: 'Recusado' },
+                      { valor: 'ENTREGUE', label: 'Entregue' },
                     ].map(({ valor, label }) => {
                       const ativo = status === valor
                       return (
@@ -995,19 +996,6 @@ export function OrcamentosTable({
       )}
 
       {erro && <p className="orc-table-erro">{erro}</p>}
-      {aviso && (
-        <div className="orc-table-aviso" role="alert">
-          <span>
-            {aviso}
-            {urlPdfBloqueado && (
-              <> — <a href={urlPdfBloqueado} target="_blank" rel="noreferrer">Abrir PDF</a></>
-            )}
-          </span>
-          <button type="button" onClick={() => { setAviso(''); setUrlPdfBloqueado(null) }} aria-label="Fechar aviso">
-            <X size={14} />
-          </button>
-        </div>
-      )}
 
       {/* Card da tabela */}
       <div className="orc-table-card">

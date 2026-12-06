@@ -1,0 +1,174 @@
+.email-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.email-preview-meta {
+  background-color: var(--cor-superficie-subtil);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-controle);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+}
+
+.email-preview-meta-linha {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.email-preview-meta-rotulo {
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+  min-width: 56px;
+  flex-shrink: 0;
+}
+
+.email-preview-meta-valor {
+  color: var(--cor-texto);
+  word-break: break-word;
+}
+
+.email-preview-vazio {
+  color: var(--cor-texto-suave);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.email-preview-envelope {
+  background-color: #ffffff;
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+.email-preview-topo {
+  background-color: var(--cor-marinho);
+  color: #ffffff;
+  padding: 18px 22px;
+  border-bottom: 4px solid var(--cor-ambar);
+}
+
+.email-preview-marca {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.email-preview-subtitulo {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.email-preview-corpo {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.email-preview-saudacao {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--cor-texto);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.email-preview-texto {
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.email-preview-resumo {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.email-preview-resumo-linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 12.5px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.email-preview-resumo-linha:last-child {
+  border-bottom: none;
+}
+
+.email-preview-resumo-rotulo {
+  color: var(--cor-texto-suave);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.email-preview-resumo-valor {
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.email-preview-valor-destaque {
+  color: var(--cor-azul-acao);
+  font-size: 14px;
+}
+
+.email-preview-assinatura {
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.email-preview-anexo {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding-top: 12px;
+  border-top: 1px dashed #cbd5e1;
+  font-size: 12px;
+  color: var(--cor-texto-suave);
+  line-height: 1.5;
+}
+
+.email-preview-anexo-icone {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--cor-texto-secundario);
+}
+
+.email-preview-anexo code {
+  background-color: #f1f5f9;
+  color: var(--cor-texto);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.email-preview-rodape {
+  background-color: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  padding: 12px 22px;
+  text-align: center;
+  font-size: 11px;
+  color: #94a3b8;
+}

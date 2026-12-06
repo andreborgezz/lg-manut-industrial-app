@@ -260,6 +260,17 @@
   color: var(--cor-texto-secundario);
 }
 
+.modal-atalhos-rodape {
+  padding: 12px 16px;
+  background-color: var(--cor-superficie-subtil);
+  border-top: 1px solid var(--cor-borda);
+  display: flex;
+}
+
+.modal-atalhos-btn-guia {
+  width: 100%;
+}
+
 kbd {
   display: inline-flex;
   align-items: center;
@@ -280,5 +291,35 @@ kbd {
 @media (max-width: 768px) {
   .layout-conteudo {
     padding: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    padding: 0 12px;
+  }
+
+  .topbar-esquerda,
+  .topbar-direita,
+  .topbar-usuario-info {
+    gap: 8px;
+  }
+
+  .topbar-marca-nome {
+    display: none;
+  }
+
+  .topbar-breadcrumb {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-usuario-nome,
+  .topbar-divisor {
+    display: none;
   }
 }

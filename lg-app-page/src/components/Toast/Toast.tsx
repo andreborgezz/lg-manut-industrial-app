@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { Loader2 } from 'lucide-react'
 import './Toast.css'
 
 export type TipoToast = 'sucesso' | 'erro' | 'info'
@@ -15,6 +16,8 @@ export type ToastItem = {
   id: number
   tipo: TipoToast
   mensagem: string
+  // exibe spinner animado ao lado da mensagem (ex: "Gerando PDF...")
+  carregando?: boolean
   // label do botão de ação opcional (ex: "Gerar PDF", "Tentar de novo")
   acaoLabel?: string
   onAcao?: () => void
@@ -91,6 +94,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 function ToastItem({ item, onFechar }: { item: ToastItem; onFechar: () => void }) {
   return (
     <div className={`toast toast-${item.tipo}`} role="status">
+      {item.carregando && <Loader2 size={16} className="toast-spinner" aria-hidden="true" />}
       <span className="toast-mensagem">{item.mensagem}</span>
       <div className="toast-acoes">
         {item.acaoLabel && item.onAcao && (

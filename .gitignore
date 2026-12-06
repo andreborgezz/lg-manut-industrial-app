@@ -17,4 +17,8 @@ dist/
 tmp/
 login.md
 
+# Documentação interna de agentes e capturas de validação
+.agents/
+validation-screenshots*/
+
 

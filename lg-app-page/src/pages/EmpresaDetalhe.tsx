@@ -23,6 +23,7 @@ const BADGE: Record<string, string> = {
   ABERTO: 'badge-aberto',
   APROVADO: 'badge-aprovado',
   RECUSADO: 'badge-recusado',
+  ENTREGUE: 'badge-entregue',
 }
 
 function PaginaEmpresaDetalhe() {
@@ -51,7 +52,7 @@ function PaginaEmpresaDetalhe() {
     setModalAberto(false)
     recarregar()
     if (gerarPdf) {
-      const toastId = toast.mostrar({ tipo: 'info', mensagem: 'Gerando PDF...', duracao: 30000 })
+      const toastId = toast.mostrar({ tipo: 'info', mensagem: 'Gerando PDF...', duracao: 30000, carregando: true })
       try {
         const { url } = await gerarPdfOrcamento(orc.id)
         toast.fechar(toastId)
