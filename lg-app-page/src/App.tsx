@@ -7,6 +7,8 @@ import Orcamentos from './pages/Orcamentos'
 import Empresas from './pages/Empresas'
 import EmpresaDetalhe from './pages/EmpresaDetalhe'
 import Mecanicos from './pages/Mecanicos'
+import ConfiguracaoEmail from './pages/ConfiguracaoEmail'
+import ComoUsar from './pages/ComoUsar'
 import LoginPage from './pages/loginPage'
 
 function RedireciomanetoLogin() {
@@ -45,6 +47,8 @@ export default function App() {
           <Route path="/empresas" element={<Protegida><Empresas /></Protegida>} />
           <Route path="/empresas/:id" element={<Protegida><EmpresaDetalhe /></Protegida>} />
           <Route path="/mecanicos" element={<Protegida><Mecanicos /></Protegida>} />
+          <Route path="/configuracoes/email" element={<Protegida><ConfiguracaoEmail /></Protegida>} />
+          <Route path="/como-usar" element={<Protegida><ComoUsar /></Protegida>} />
           <Route path="*" element={<Protegida><Navigate to="/metricas" replace /></Protegida>} />
         </Routes>
       </AuthProvider>

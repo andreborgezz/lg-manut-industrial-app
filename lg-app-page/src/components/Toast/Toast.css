@@ -46,8 +46,25 @@
 }
 
 .toast-info {
-  background-color: var(--cor-preto);
-  color: var(--cor-superficie);
+  background-color: #111827;
+  color: #ffffff;
+}
+
+.toast-spinner {
+  flex-shrink: 0;
+  animation: toast-spin 0.8s linear infinite;
+}
+
+@keyframes toast-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-spinner {
+    animation: none;
+  }
 }
 
 .toast-mensagem {

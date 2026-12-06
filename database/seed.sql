@@ -1,11 +1,14 @@
 -- ============================================================
 -- SEED DE DEMONSTRAÇÃO
--- Usuário: demo@lg.com  /  Senha: Demo@2025
+-- Usuários:
+--   demo@lg.com     /  Demo@2025
+--   andre@gmail.com /  Andre10efaixa!
 -- ============================================================
 
--- Usuário de acesso
+-- Usuários de acesso
 INSERT INTO usuarios (nome, email, senha_hash) VALUES
-  ('André Borges', 'demo@lg.com', '$2b$12$W.vDABLq0UxJ4YAxYKWglulM5rnVn2Mfs82Df/j3KSJBDQL3ppf0W');
+  ('André Borges', 'demo@lg.com', '$2b$12$W.vDABLq0UxJ4YAxYKWglulM5rnVn2Mfs82Df/j3KSJBDQL3ppf0W'),
+  ('André Borges', 'andre@gmail.com', '$2b$12$NPhjgZONvF.DU59mPvc2y.tVZ1D22N21LniKWyqYdGpovqwznfHY2');
 
 -- Mecânicos
 INSERT INTO mecanicos (nome, ativo) VALUES

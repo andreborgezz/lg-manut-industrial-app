@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { HelpCircle, LogOut, Menu, X } from 'lucide-react'
+import { BookOpen, HelpCircle, LogOut, Menu, X } from 'lucide-react'
 import { Sidebar } from '../Sidebar/Sidebar'
 import { useAuth } from '../../contexts/AuthContext'
 import './Layout.css'
@@ -10,10 +10,18 @@ function obterBreadcrumb(pathname: string): string {
   if (pathname.startsWith('/orcamentos')) return 'Orçamentos'
   if (pathname.startsWith('/empresas')) return 'Empresas'
   if (pathname.startsWith('/mecanicos')) return 'Mecânicos'
+  if (pathname.startsWith('/configuracoes/email')) return 'Modelo de E-mail'
+  if (pathname.startsWith('/como-usar')) return 'Como usar'
   return 'Painel'
 }
 
-function ModalAtalhos({ onFechar }: { onFechar: () => void }) {
+function ModalAtalhos({
+  onFechar,
+  onAbrirGuia,
+}: {
+  onFechar: () => void
+  onAbrirGuia: () => void
+}) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onFechar()
@@ -43,6 +51,12 @@ function ModalAtalhos({ onFechar }: { onFechar: () => void }) {
           <div className="atalho-item"><kbd>Ctrl</kbd>+<kbd>Enter</kbd><span>Salvar no modal</span></div>
           <div className="atalho-item"><kbd>Enter</kbd><span>Avançar para próximo campo</span></div>
         </div>
+        <footer className="modal-atalhos-rodape">
+          <button type="button" className="btn-primario modal-atalhos-btn-guia" onClick={onAbrirGuia}>
+            <BookOpen size={15} />
+            <span>Abrir guia completo: Como usar</span>
+          </button>
+        </footer>
       </div>
     </div>
   )
@@ -134,8 +148,8 @@ export function Layout({ children }: { children: ReactNode }) {
               type="button"
               className="topbar-btn-ajuda"
               onClick={() => setMostrarAtalhos(true)}
-              title="Atalhos de teclado (?)"
-              aria-label="Atalhos de teclado"
+              title="Ajuda e atalhos (?)"
+              aria-label="Ajuda e atalhos (?)"
             >
               <HelpCircle size={16} />
             </button>
@@ -161,7 +175,15 @@ export function Layout({ children }: { children: ReactNode }) {
         <main className="layout-conteudo">{children}</main>
       </div>
 
-      {mostrarAtalhos && <ModalAtalhos onFechar={() => setMostrarAtalhos(false)} />}
+      {mostrarAtalhos && (
+        <ModalAtalhos
+          onFechar={() => setMostrarAtalhos(false)}
+          onAbrirGuia={() => {
+            setMostrarAtalhos(false)
+            navigate('/como-usar')
+          }}
+        />
+      )}
     </div>
   )
 }

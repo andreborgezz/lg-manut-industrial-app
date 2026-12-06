@@ -5,20 +5,41 @@ import { buscarLinha, buscarPorId } from '../services/orcamento.service'
 import { gerarPdfOrcamento } from '../services/pdf.service'
 import { nomeArquivoDownload } from '../pdf/orcamento.template'
 import { enviarPdf, urlAssinada } from '../services/storage.service'
-import { enviarEmailOrcamento } from '../services/email.service'
+import { enviarEmailOrcamento, prepararRascunhoEmail } from '../services/email.service'
 import pool from '../../database'
 
 export const pdfRoutes = Router()
+
+// devolve o rascunho de e-mail preenchido com os dados do orçamento e modelo salvo
+pdfRoutes.get('/:id/email-rascunho', h(async (req, res) => {
+  const id = Number(req.params.id)
+  if (isNaN(id)) throw new AppError('id inválido', 400)
+
+  res.json(await prepararRascunhoEmail(id))
+}))
 
 // envia o PDF do orçamento por e-mail via Resend
 pdfRoutes.post('/:id/email', h(async (req, res) => {
   const id = Number(req.params.id)
   if (isNaN(id)) throw new AppError('id inválido', 400)
 
-  const { destinatario, mensagemPersonalizada } = req.body || {}
+  const {
+    destinatario,
+    assunto,
+    saudacao,
+    corpo,
+    assinatura,
+    incluirResumo,
+    mensagemPersonalizada,
+  } = req.body || {}
 
   const resultado = await enviarEmailOrcamento(id, {
     destinatario,
+    assunto,
+    saudacao,
+    corpo,
+    assinatura,
+    incluirResumo,
     mensagemPersonalizada,
   })
 

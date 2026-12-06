@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, FileText, Building2, Wrench, X } from 'lucide-react'
+import { LayoutDashboard, FileText, Building2, Wrench, Mail, BookOpen, X } from 'lucide-react'
 import './Sidebar.css'
 
 type SidebarProps = {
@@ -72,6 +72,26 @@ export function Sidebar({ aberta = true, onFechar }: SidebarProps) {
           >
             <Wrench size={16} />
             <span className="sidebar-item-texto">Mecânicos</span>
+          </NavLink>
+        </div>
+
+        <div className="sidebar-secao">
+          <span className="sidebar-secao-rotulo">Ajuda e Config.</span>
+          <NavLink
+            to="/configuracoes/email"
+            className={({ isActive }) => `sidebar-item ${isActive ? 'active' : ''}`}
+            title="Modelo de E-mail"
+          >
+            <Mail size={16} />
+            <span className="sidebar-item-texto">Modelo de E-mail</span>
+          </NavLink>
+          <NavLink
+            to="/como-usar"
+            className={({ isActive }) => `sidebar-item ${isActive ? 'active' : ''}`}
+            title="Como usar"
+          >
+            <BookOpen size={16} />
+            <span className="sidebar-item-texto">Como usar</span>
           </NavLink>
         </div>
       </nav>

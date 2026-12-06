@@ -42,12 +42,60 @@ const CHAVE_MECANICO = 'lg:ultimoMecanicoId'
 const lerMecanicoLembrado = (): string => { try { return localStorage.getItem(CHAVE_MECANICO) ?? '' } catch { return '' } }
 const lembrarMecanico = (id: string) => { try { localStorage.setItem(CHAVE_MECANICO, id) } catch { /* sem storage */ } }
 
-// máscara BRL da direita pra esquerda: centavos como inteiro
-const formatarCentavos = (c: string) =>
-  c === '' ? '' : (Number(c) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })
+// formata número em reais pt-BR (ex: 2500 -> "2.500,00")
+function formatarValorBR(valor: number): string {
+  return valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
 
-const paraCentavos = (v: string | null | undefined) =>
-  v ? String(Math.round(Number(v) * 100)) : ''
+// interpreta digitação natural em reais: "2500" -> 2500, "2.500" -> 2500, "2500,50" -> 2500.5
+function parsearValorMonetario(texto: string): number | null {
+  const limpo = texto.replace(/R\$/gi, '').replace(/\s+/g, '').trim()
+  if (!limpo) return null
+
+  let normalizado: string
+  if (limpo.includes(',')) {
+    const semPontos = limpo.replace(/\./g, '')
+    const partes = semPontos.split(',')
+    if (
+      partes.length > 2 ||
+      !/^\d+$/.test(partes[0] || '0') ||
+      (partes[1] !== '' && !/^\d{1,2}$/.test(partes[1]))
+    ) {
+      return null
+    }
+    normalizado = `${partes[0] || '0'}.${partes[1] || '0'}`
+  } else if (limpo.includes('.')) {
+    if (/^\d{1,3}(\.\d{3})+$/.test(limpo)) {
+      normalizado = limpo.replace(/\./g, '')
+    } else if (/^\d+\.\d{1,2}$/.test(limpo)) {
+      normalizado = limpo
+    } else {
+      return null
+    }
+  } else {
+    if (!/^\d+$/.test(limpo)) return null
+    normalizado = limpo
+  }
+
+  const n = Number(normalizado)
+  if (!Number.isFinite(n) || n < 0) return null
+  return Math.round(n * 100) / 100
+}
+
+function formatarValorInicial(v: string | null | undefined): string {
+  if (v == null || v === '') return ''
+  const n = Number(v)
+  return Number.isFinite(n) ? formatarValorBR(n) : ''
+}
+
+function sanitizarEntradaValor(texto: string): string {
+  const filtrado = texto.replace(/[^\d.,]/g, '')
+  const idxVirgula = filtrado.indexOf(',')
+  if (idxVirgula === -1) return filtrado.slice(0, 15)
+  const inteiro = filtrado.slice(0, idxVirgula)
+  const decimais = filtrado.slice(idxVirgula + 1).replace(/[.,]/g, '').slice(0, 2)
+  return `${inteiro},${decimais}`.slice(0, 18)
+}
 
 // data de hoje no formato yyyy-mm-dd (local)
 function hoje(): string {
@@ -94,7 +142,7 @@ export function NovoOrcamentoModal({ onFechar, onSalvo, inicial, copiaDe, editan
   const [titulo, setTitulo] = useState(inicial?.titulo ?? '')
   const [itensEscopo, setItensEscopo] = useState<string[]>(() => parsearEscopo(inicial?.escopo))
   const itemRefs = useRef<(HTMLInputElement | null)[]>([])
-  const [valor, setValor] = useState(paraCentavos(inicial?.valor))
+  const [valor, setValor] = useState(() => formatarValorInicial(inicial?.valor))
   const [prazoDias, setPrazoDias] = useState(
     inicial ? (inicial.prazoDias != null ? String(inicial.prazoDias) : '') : '1'
   )
@@ -230,7 +278,7 @@ export function NovoOrcamentoModal({ onFechar, onSalvo, inicial, copiaDe, editan
   function aplicarRecente(r: OrcamentoRecente) {
     if (r.titulo) setTitulo(r.titulo)
     if (r.escopo) setItensEscopo(parsearEscopo(r.escopo))
-    if (r.valor != null) setValor(paraCentavos(r.valor))
+    if (r.valor != null) setValor(formatarValorInicial(r.valor))
     limpar('titulo')
     limpar('valor')
   }
@@ -258,11 +306,14 @@ export function NovoOrcamentoModal({ onFechar, onSalvo, inicial, copiaDe, editan
 
   const escopoTexto = itensEscopo.map((l) => l.trim()).filter(Boolean).join('\n')
 
+  const valorNumerico = parsearValorMonetario(valor)
+
   function validar(): Erros {
     const e: Erros = {}
     if (!empresaEscolhida) e.empresa = 'selecione a empresa'
     if (!titulo.trim()) e.titulo = 'informe o título'
-    if (valor === '') e.valor = 'informe o valor'
+    if (!valor.trim()) e.valor = 'informe o valor'
+    else if (valorNumerico === null) e.valor = 'valor inválido'
     if (prazoDias !== '' && !(Number.isInteger(Number(prazoDias)) && Number(prazoDias) >= 1 && Number(prazoDias) <= 365)) {
       e.prazoDias = 'deve ser entre 1 e 365'
     }
@@ -277,7 +328,7 @@ export function NovoOrcamentoModal({ onFechar, onSalvo, inicial, copiaDe, editan
       maquina: maquina.trim() || null,
       titulo: titulo.trim() || null,
       escopo: escopoTexto || null,
-      valor: Number(valor) / 100,
+      valor: valorNumerico,
       prazoDias: prazoDias !== '' ? Number(prazoDias) : null,
       fimDeSemana,
       entradaEm,
@@ -337,9 +388,11 @@ export function NovoOrcamentoModal({ onFechar, onSalvo, inicial, copiaDe, editan
       ? 'Selecione a empresa'
       : !titulo.trim()
         ? 'Informe o título'
-        : valor === ''
+        : !valor.trim()
           ? 'Informe o valor'
-          : ''
+          : valorNumerico === null
+            ? 'Valor inválido'
+            : ''
 
   const tituloPrincipal = editando
     ? `Editar orçamento nº ${editando.numero}`
@@ -357,7 +410,7 @@ export function NovoOrcamentoModal({ onFechar, onSalvo, inicial, copiaDe, editan
         numero: numeroExibido ?? 0,
         titulo: titulo.trim() || null,
         escopo: escopoTexto || null,
-        valor: valor !== '' ? Number(valor) / 100 : null,
+        valor: valorNumerico,
         prazoDias: prazoDias !== '' ? Number(prazoDias) : null,
         fimDeSemana,
         entradaEm,
@@ -366,7 +419,7 @@ export function NovoOrcamentoModal({ onFechar, onSalvo, inicial, copiaDe, editan
         .catch(() => { /* silencia falha transitória de preview */ })
     }, 180)
     return () => { cancelado = true; clearTimeout(t) }
-  }, [numeroExibido, titulo, escopoTexto, valor, prazoDias, fimDeSemana, entradaEm])
+  }, [numeroExibido, titulo, escopoTexto, valorNumerico, prazoDias, fimDeSemana, entradaEm])
 
   // calcula escala proporcional da folha A4 (794px) para caber no painel lateral
   useEffect(() => {
@@ -614,15 +667,26 @@ export function NovoOrcamentoModal({ onFechar, onSalvo, inicial, copiaDe, editan
                   <span>Valor (R$) *</span>
                   <input
                     type="text"
-                    inputMode="numeric"
-                    placeholder="0,00"
-                    value={formatarCentavos(valor)}
+                    inputMode="decimal"
+                    placeholder="Ex: 2.500,00"
+                    value={valor}
                     onChange={(e) => {
-                      const d = e.target.value.replace(/\D/g, '').slice(0, 12)
-                      setValor(d === '' ? '' : String(Number(d)))
+                      setValor(sanitizarEntradaValor(e.target.value))
                       limpar('valor')
                     }}
-                    onBlur={() => { if (valor === '') setErros((x) => ({ ...x, valor: 'informe o valor' })) }}
+                    onBlur={() => {
+                      if (!valor.trim()) {
+                        setErros((x) => ({ ...x, valor: 'informe o valor' }))
+                        return
+                      }
+                      const parsed = parsearValorMonetario(valor)
+                      if (parsed === null) {
+                        setErros((x) => ({ ...x, valor: 'valor inválido' }))
+                      } else {
+                        setValor(formatarValorBR(parsed))
+                        limpar('valor')
+                      }
+                    }}
                     onWheel={(e) => (e.target as HTMLInputElement).blur()}
                     aria-invalid={!!erros.valor}
                     disabled={salvando}

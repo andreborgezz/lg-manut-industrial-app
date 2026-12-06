@@ -71,7 +71,7 @@ function PaginaOrcamentos() {
   }
 
   async function gerarPdfToast(id: number, numero: number) {
-    const toastId = toast.mostrar({ tipo: 'info', mensagem: 'Gerando PDF...', duracao: 30000 })
+    const toastId = toast.mostrar({ tipo: 'info', mensagem: 'Gerando PDF...', duracao: 30000, carregando: true })
     try {
       const { url } = await gerarPdfOrcamento(id)
       toast.fechar(toastId)

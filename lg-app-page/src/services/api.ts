@@ -1,6 +1,6 @@
 const API = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
-export type Status = 'ABERTO' | 'APROVADO' | 'RECUSADO'
+export type Status = 'ABERTO' | 'APROVADO' | 'RECUSADO' | 'ENTREGUE'
 
 export type OrcamentoLinha = {
   id: number
@@ -289,8 +289,55 @@ export const gerarPdfOrcamento = (id: number) =>
 export const buscarUrlPdfOrcamento = (id: number) =>
   chamar<{ url: string }>(`/orcamentos/${id}/pdf`)
 
+export type VariavelEmail = {
+  chave: string
+  rotulo: string
+  descricao: string
+  exemplo: string
+}
+
+export type ConfiguracaoEmailBase = {
+  assunto: string
+  saudacao: string
+  corpo: string
+  assinatura: string
+  incluirResumo: boolean
+}
+
+export type ConfiguracaoEmail = ConfiguracaoEmailBase & {
+  atualizadoEm: string
+  variaveis: VariavelEmail[]
+  padrao: ConfiguracaoEmailBase
+}
+
+export type SalvarConfiguracaoEmailBody = ConfiguracaoEmailBase
+
+export type RascunhoEmailOrcamento = {
+  destinatario: string
+  assunto: string
+  saudacao: string
+  corpo: string
+  assinatura: string
+  incluirResumo: boolean
+  resumo: {
+    numero: number
+    empresa: string
+    contato: string | null
+    maquina: string | null
+    servico: string
+    prazo: string
+    valor: string
+    nomeArquivo: string
+  }
+}
+
 export type EnviarEmailOrcamentoBody = {
   destinatario?: string
+  assunto?: string
+  saudacao?: string
+  corpo?: string
+  assinatura?: string
+  incluirResumo?: boolean
   mensagemPersonalizada?: string
 }
 
@@ -300,6 +347,23 @@ export type EnviarEmailOrcamentoResposta = {
   destinatario: string
   numero: number
 }
+
+export const buscarConfiguracaoEmail = () =>
+  chamar<ConfiguracaoEmail>('/configuracoes/email')
+
+export const salvarConfiguracaoEmail = (body: SalvarConfiguracaoEmailBody) =>
+  chamar<ConfiguracaoEmail>('/configuracoes/email', {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+
+export const restaurarConfiguracaoEmail = () =>
+  chamar<ConfiguracaoEmail>('/configuracoes/email/restaurar', {
+    method: 'POST',
+  })
+
+export const buscarRascunhoEmailOrcamento = (id: number) =>
+  chamar<RascunhoEmailOrcamento>(`/orcamentos/${id}/email-rascunho`)
 
 export const enviarEmailOrcamento = (id: number, body?: EnviarEmailOrcamentoBody) =>
   chamar<EnviarEmailOrcamentoResposta>(`/orcamentos/${id}/email`, {

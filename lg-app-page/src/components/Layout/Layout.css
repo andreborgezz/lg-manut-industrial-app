@@ -260,6 +260,17 @@
   color: var(--cor-texto-secundario);
 }
 
+.modal-atalhos-rodape {
+  padding: 12px 16px;
+  background-color: var(--cor-superficie-subtil);
+  border-top: 1px solid var(--cor-borda);
+  display: flex;
+}
+
+.modal-atalhos-btn-guia {
+  width: 100%;
+}
+
 kbd {
   display: inline-flex;
   align-items: center;
