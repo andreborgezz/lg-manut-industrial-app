@@ -804,6 +804,7 @@ export function NovoOrcamentoModal({ onFechar, onSalvo, inicial, copiaDe, editan
                     <iframe
                       title="Visualizador real do PDF do orçamento"
                       srcDoc={htmlPreview}
+                      sandbox=""
                       className="pdf-iframe-real"
                       style={{
                         transform: `scale(${escalaPreview})`,
