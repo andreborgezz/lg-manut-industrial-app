@@ -293,3 +293,33 @@ kbd {
     padding: 14px;
   }
 }
+
+@media (max-width: 600px) {
+  .topbar {
+    padding: 0 12px;
+  }
+
+  .topbar-esquerda,
+  .topbar-direita,
+  .topbar-usuario-info {
+    gap: 8px;
+  }
+
+  .topbar-marca-nome {
+    display: none;
+  }
+
+  .topbar-breadcrumb {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-usuario-nome,
+  .topbar-divisor {
+    display: none;
+  }
+}

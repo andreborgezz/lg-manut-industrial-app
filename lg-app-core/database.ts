@@ -30,7 +30,10 @@ export async function connect() {
       'ALTER TABLE solicitantes ADD COLUMN IF NOT EXISTS cargo text'
     );
     await pool.query(
-      "UPDATE orcamentos SET status = 'APROVADO' WHERE status = 'ENTREGUE'"
+      'ALTER TABLE orcamentos DROP CONSTRAINT IF EXISTS orcamentos_status_check'
+    );
+    await pool.query(
+      "ALTER TABLE orcamentos ADD CONSTRAINT orcamentos_status_check CHECK (status IN ('ABERTO', 'APROVADO', 'RECUSADO', 'ENTREGUE'))"
     );
     await pool.query(`
       CREATE TABLE IF NOT EXISTS configuracoes_email (

@@ -34,7 +34,14 @@ export function Sidebar({ aberta = true, onFechar }: SidebarProps) {
         )}
       </div>
 
-      <nav className="sidebar-nav">
+      <nav
+        className="sidebar-nav"
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest('a') && window.innerWidth <= 768) {
+            onFechar?.()
+          }
+        }}
+      >
         <div className="sidebar-secao">
           <span className="sidebar-secao-rotulo">Operação</span>
           <NavLink

@@ -68,8 +68,12 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [mostrarAtalhos, setMostrarAtalhos] = useState(false)
 
-  // Lê preferência de sidebar salva no localStorage (padrão true = aberta, ou false se colapsada)
+  // Em telas mobile (<= 768px), inicia sempre fechada para não cobrir o conteúdo;
+  // no desktop, respeita a preferência salva no localStorage.
   const [sidebarAberta, setSidebarAberta] = useState(() => {
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      return false
+    }
     const salvo = localStorage.getItem('lg_sidebar_aberta')
     return salvo !== null ? salvo === 'true' : true
   })
@@ -79,10 +83,22 @@ export function Layout({ children }: { children: ReactNode }) {
   const toggleSidebar = () => {
     setSidebarAberta((prev) => {
       const novo = !prev
-      localStorage.setItem('lg_sidebar_aberta', String(novo))
+      if (window.innerWidth > 768) {
+        localStorage.setItem('lg_sidebar_aberta', String(novo))
+      }
       return novo
     })
   }
+
+  // Fecha a gaveta automaticamente ao entrar no breakpoint mobile (<= 768px)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)')
+    const aoMudarTela = (e: MediaQueryListEvent) => {
+      if (e.matches) setSidebarAberta(false)
+    }
+    mq.addEventListener('change', aoMudarTela)
+    return () => mq.removeEventListener('change', aoMudarTela)
+  }, [])
 
   // Tecla '?' abre os atalhos
   useEffect(() => {
