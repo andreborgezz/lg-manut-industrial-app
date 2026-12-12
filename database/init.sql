@@ -84,3 +84,13 @@ values (
   true
 )
 on conflict (id) do nothing;
+
+create table if not exists eventos_uso (
+  id serial primary key,
+  usuario_id int references usuarios(id) on delete set null,
+  tipo text not null check (tipo in ('login', 'pdf_gerado', 'email_enviado')),
+  criado_em timestamptz not null default now()
+);
+
+create index if not exists idx_eventos_uso_criado_em on eventos_uso(criado_em desc);
+create index if not exists idx_eventos_uso_tipo on eventos_uso(tipo);

@@ -17,6 +17,7 @@ const schema = z.object({
   BACKUP_PING_URL: z.union([z.string().url(), z.literal(''), z.undefined()]).optional(),
   RESEND_API_KEY: z.string().default(''),
   RESEND_FROM: z.string().default('onboarding@resend.dev'),
+  MONITOR_TOKEN: z.string().optional(),
 })
 
 function validarEnv() {

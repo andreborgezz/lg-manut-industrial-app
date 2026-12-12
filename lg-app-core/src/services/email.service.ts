@@ -6,6 +6,7 @@ import { buscarPorId } from './orcamento.service'
 import { gerarPdfOrcamento } from './pdf.service'
 import { nomeArquivoDownload } from '../pdf/orcamento.template'
 import { enviarPdf } from './storage.service'
+import { registrarEventoUso } from './monitor.service'
 import {
   escaparHtml,
   obterConfiguracaoEmail,
@@ -141,7 +142,9 @@ export async function prepararRascunhoEmail(orcamentoId: number): Promise<Rascun
   }
 }
 
-export type EnviarEmailOrcamentoOptions = EnviarEmailInput
+export type EnviarEmailOrcamentoOptions = EnviarEmailInput & {
+  usuarioId?: number | null
+}
 
 export async function enviarEmailOrcamento(
   orcamentoId: number,
@@ -385,6 +388,8 @@ export async function enviarEmailOrcamento(
   if (resposta.error) {
     throw new AppError(`Erro ao enviar e-mail via Resend: ${resposta.error.message}`, 400)
   }
+
+  void registrarEventoUso('email_enviado', options?.usuarioId)
 
   return {
     sucesso: true,

@@ -5,6 +5,7 @@ import rateLimit, { ipKeyGenerator } from 'express-rate-limit'
 import { z } from 'zod'
 import { buscarUsuarioPorEmail } from '../models/usuario'
 import { autenticar, type UsuarioToken } from '../middlewares/autenticar'
+import { registrarEventoUso } from '../services/monitor.service'
 import { AppError } from '../utils/errors'
 import { env } from '../config/env'
 
@@ -62,6 +63,7 @@ authRoutes.post('/login', limitador, async (req: Request, res: Response, next: N
     const token = jwt.sign(payload, env.JWT_SECRET, { expiresIn: '7d' })
 
     res.cookie('token', token, COOKIE_OPTS)
+    void registrarEventoUso('login', usuario.id)
     res.json({ nome: usuario.nome, email: usuario.email })
   } catch (err) {
     next(err)

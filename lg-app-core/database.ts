@@ -58,6 +58,20 @@ export async function connect() {
       )
       ON CONFLICT (id) DO NOTHING
     `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS eventos_uso (
+        id serial primary key,
+        usuario_id int references usuarios(id) on delete set null,
+        tipo text not null check (tipo in ('login', 'pdf_gerado', 'email_enviado')),
+        criado_em timestamptz not null default now()
+      )
+    `);
+    await pool.query(
+      'CREATE INDEX IF NOT EXISTS idx_eventos_uso_criado_em ON eventos_uso(criado_em desc)'
+    );
+    await pool.query(
+      'CREATE INDEX IF NOT EXISTS idx_eventos_uso_tipo ON eventos_uso(tipo)'
+    );
     console.log('Banco de dados conectado');
   } catch (error) {
     console.error('Erro ao conectar ao banco de dados:', error);
