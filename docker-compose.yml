@@ -22,3 +22,4 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       RESEND_FROM: ${RESEND_FROM:-onboarding@resend.dev}
       BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+      MONITOR_TOKEN: ${MONITOR_TOKEN:-}

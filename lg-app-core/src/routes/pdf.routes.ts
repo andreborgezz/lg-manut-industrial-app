@@ -6,6 +6,7 @@ import { gerarPdfOrcamento } from '../services/pdf.service'
 import { nomeArquivoDownload } from '../pdf/orcamento.template'
 import { enviarPdf, urlAssinada } from '../services/storage.service'
 import { enviarEmailOrcamento, prepararRascunhoEmail } from '../services/email.service'
+import { registrarEventoUso } from '../services/monitor.service'
 import pool from '../../database'
 
 export const pdfRoutes = Router()
@@ -41,6 +42,7 @@ pdfRoutes.post('/:id/email', h(async (req, res) => {
     assinatura,
     incluirResumo,
     mensagemPersonalizada,
+    usuarioId: req.usuario?.sub,
   })
 
   res.json(resultado)
@@ -72,6 +74,7 @@ pdfRoutes.post('/:id/pdf', h(async (req, res) => {
 
   const linha = await buscarLinha(id)
   const url = await urlAssinada(chave, 300, nomeArquivoDownload(orc.numero, orc.titulo, linha?.empresa))
+  void registrarEventoUso('pdf_gerado', req.usuario?.sub)
   res.json({ url })
 }))
 
