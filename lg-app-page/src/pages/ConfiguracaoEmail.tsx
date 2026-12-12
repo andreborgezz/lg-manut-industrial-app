@@ -45,7 +45,6 @@ function ConfiguracaoEmailConteudo() {
   const [saudacao, setSaudacao] = useState('')
   const [corpo, setCorpo] = useState('')
   const [assinatura, setAssinatura] = useState('')
-  const [incluirResumo, setIncluirResumo] = useState(true)
 
   const [ultimoCampoFocado, setUltimoCampoFocado] = useState<CampoModelo>('corpo')
 
@@ -59,13 +58,12 @@ function ConfiguracaoEmailConteudo() {
     setSaudacao(cfg.saudacao)
     setCorpo(cfg.corpo)
     setAssinatura(cfg.assinatura)
-    setIncluirResumo(cfg.incluirResumo)
     setOriginal({
       assunto: cfg.assunto,
       saudacao: cfg.saudacao,
       corpo: cfg.corpo,
       assinatura: cfg.assinatura,
-      incluirResumo: cfg.incluirResumo,
+      incluirResumo: false,
     })
     if (cfg.variaveis?.length) {
       setVariaveis(cfg.variaveis)
@@ -104,10 +102,9 @@ function ConfiguracaoEmailConteudo() {
       assunto !== original.assunto ||
       saudacao !== original.saudacao ||
       corpo !== original.corpo ||
-      assinatura !== original.assinatura ||
-      incluirResumo !== original.incluirResumo
+      assinatura !== original.assinatura
     )
-  }, [original, assunto, saudacao, corpo, assinatura, incluirResumo])
+  }, [original, assunto, saudacao, corpo, assinatura])
 
   const camposObrigatoriosValidos = assunto.trim().length > 0 && corpo.trim().length > 0
 
@@ -171,7 +168,7 @@ function ConfiguracaoEmailConteudo() {
         saudacao: saudacao.trim(),
         corpo: corpo.trim(),
         assinatura: assinatura.trim(),
-        incluirResumo,
+        incluirResumo: false,
       })
       aplicarConfig(salvo)
       toast.mostrar({ tipo: 'sucesso', mensagem: 'Modelo de e-mail salvo com sucesso!' })
@@ -352,18 +349,6 @@ function ConfiguracaoEmailConteudo() {
                   disabled={salvando || restaurando}
                 />
               </div>
-
-              <label className="cfg-email-checkbox">
-                <input
-                  type="checkbox"
-                  checked={incluirResumo}
-                  onChange={(e) => setIncluirResumo(e.target.checked)}
-                  disabled={salvando || restaurando}
-                />
-                <span>
-                  Incluir quadro de resumo automático com nº do orçamento, empresa, máquina, serviço, prazo e valor
-                </span>
-              </label>
             </div>
           </section>
 
@@ -382,16 +367,6 @@ function ConfiguracaoEmailConteudo() {
               saudacao={substituirExemplos(saudacao, mapaExemplos)}
               corpo={substituirExemplos(corpo, mapaExemplos)}
               assinatura={substituirExemplos(assinatura, mapaExemplos)}
-              incluirResumo={incluirResumo}
-              resumo={{
-                numero: mapaExemplos.numero || '185',
-                empresa: mapaExemplos.empresa || 'Metalúrgica Sorocaba Ltda',
-                maquina: mapaExemplos.maquina || 'Prensa Hidráulica 02',
-                servico: mapaExemplos.servico || 'Manutenção preventiva bomba hidráulica',
-                prazo: mapaExemplos.prazo || '5 dia(s) úteis',
-                valor: mapaExemplos.valor || 'R$ 2.500,00',
-                nomeArquivo: 'Orcamento_185_Manutencao_preventiva_Metalurgica_Sorocaba_Ltda.pdf',
-              }}
             />
           </aside>
         </div>

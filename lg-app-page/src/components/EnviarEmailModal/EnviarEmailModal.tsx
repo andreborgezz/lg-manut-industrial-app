@@ -32,7 +32,6 @@ export function EnviarEmailModal({ orcamento, onFechar, onEnviado }: Props) {
   const [saudacao, setSaudacao] = useState('')
   const [corpo, setCorpo] = useState('')
   const [assinatura, setAssinatura] = useState('')
-  const [incluirResumo, setIncluirResumo] = useState(true)
 
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
@@ -50,7 +49,6 @@ export function EnviarEmailModal({ orcamento, onFechar, onEnviado }: Props) {
       setSaudacao(dados.saudacao)
       setCorpo(dados.corpo)
       setAssinatura(dados.assinatura)
-      setIncluirResumo(dados.incluirResumo)
     } catch (e) {
       setErroCarga(
         e instanceof Error
@@ -86,10 +84,9 @@ export function EnviarEmailModal({ orcamento, onFechar, onEnviado }: Props) {
       assunto !== rascunhoInicial.assunto ||
       saudacao !== rascunhoInicial.saudacao ||
       corpo !== rascunhoInicial.corpo ||
-      assinatura !== rascunhoInicial.assinatura ||
-      incluirResumo !== rascunhoInicial.incluirResumo
+      assinatura !== rascunhoInicial.assinatura
     )
-  }, [rascunhoInicial, assunto, saudacao, corpo, assinatura, incluirResumo])
+  }, [rascunhoInicial, assunto, saudacao, corpo, assinatura])
 
   function voltarAoPadrao() {
     if (!rascunhoInicial) return
@@ -97,7 +94,6 @@ export function EnviarEmailModal({ orcamento, onFechar, onEnviado }: Props) {
     setSaudacao(rascunhoInicial.saudacao)
     setCorpo(rascunhoInicial.corpo)
     setAssinatura(rascunhoInicial.assinatura)
-    setIncluirResumo(rascunhoInicial.incluirResumo)
     setErro('')
   }
 
@@ -134,7 +130,7 @@ export function EnviarEmailModal({ orcamento, onFechar, onEnviado }: Props) {
         saudacao: saudacao.trim(),
         corpo: corpo.trim(),
         assinatura: assinatura.trim(),
-        incluirResumo,
+        incluirResumo: false,
       })
       onEnviado(emailLimpo)
     } catch (e) {
@@ -330,16 +326,6 @@ export function EnviarEmailModal({ orcamento, onFechar, onEnviado }: Props) {
                     />
                   </div>
 
-                  <label className="email-checkbox-resumo">
-                    <input
-                      type="checkbox"
-                      checked={incluirResumo}
-                      onChange={(e) => setIncluirResumo(e.target.checked)}
-                      disabled={enviando}
-                    />
-                    <span>Incluir quadro de resumo do orçamento no e-mail</span>
-                  </label>
-
                   <div className="email-acoes-texto">
                     <button
                       type="button"
@@ -380,8 +366,6 @@ export function EnviarEmailModal({ orcamento, onFechar, onEnviado }: Props) {
                   saudacao={saudacao}
                   corpo={corpo}
                   assinatura={assinatura}
-                  incluirResumo={incluirResumo}
-                  resumo={resumoAtual}
                 />
               )}
 

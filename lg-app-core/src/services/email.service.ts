@@ -157,8 +157,7 @@ export async function enviarEmailOrcamento(
     obterConfiguracaoEmail(),
   ])
 
-  const { orc, empresaNome, tituloDesc, valorFormatado, prazoTexto, dadosTemplate, nomeArquivo, destinatarioPadrao } =
-    dados
+  const { orc, dadosTemplate, nomeArquivo, destinatarioPadrao } = dados
 
   const para = (opts.destinatario || destinatarioPadrao).trim()
   if (!para || !para.includes('@')) {
@@ -169,7 +168,6 @@ export async function enviarEmailOrcamento(
   const saudacaoFinal = renderizarPlaceholders(opts.saudacao ?? config.saudacao, dadosTemplate)
   const corpoFinal = renderizarPlaceholders(opts.corpo ?? config.corpo, dadosTemplate)
   const assinaturaFinal = renderizarPlaceholders(opts.assinatura ?? config.assinatura, dadosTemplate)
-  const incluirResumoFinal = opts.incluirResumo ?? config.incluirResumo
 
   // Gera o buffer do PDF
   const pdfBuffer = await gerarPdfOrcamento({
@@ -192,180 +190,39 @@ export async function enviarEmailOrcamento(
     console.warn('Aviso: Não foi possível persistir no storage R2:', err)
   }
 
+  const dataAtual = escaparHtml(new Date().toLocaleDateString('pt-BR'))
+
   const html = `
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
       <meta charset="UTF-8">
-      <style>
-        body {
-          font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
-          background-color: #f0f2f5;
-          margin: 0;
-          padding: 24px;
-          color: #1e293b;
-        }
-        .container {
-          max-width: 600px;
-          margin: 0 auto;
-          background: #ffffff;
-          border-radius: 8px;
-          border: 1px solid #e2e8f0;
-          overflow: hidden;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-        }
-        .header {
-          background-color: #111317;
-          color: #ffffff;
-          padding: 24px 32px;
-          border-bottom: 4px solid #ee9c00;
-        }
-        .header h1 {
-          margin: 0;
-          font-size: 20px;
-          font-weight: 700;
-          letter-spacing: 0.5px;
-        }
-        .header p {
-          margin: 6px 0 0 0;
-          font-size: 13px;
-          color: #cbd5e1;
-        }
-        .content {
-          padding: 32px;
-        }
-        .greeting {
-          font-size: 16px;
-          font-weight: 600;
-          margin-bottom: 12px;
-          color: #0f172a;
-        }
-        .lead {
-          font-size: 14px;
-          color: #475569;
-          line-height: 1.65;
-          margin-bottom: 20px;
-        }
-        .card {
-          background-color: #f8fafc;
-          border: 1px solid #e2e8f0;
-          border-radius: 6px;
-          padding: 18px 20px;
-          margin: 20px 0;
-        }
-        .card-row {
-          display: flex;
-          justify-content: space-between;
-          gap: 12px;
-          padding: 6px 0;
-          font-size: 14px;
-          border-bottom: 1px solid #e2e8f0;
-        }
-        .card-row:last-child {
-          border-bottom: none;
-        }
-        .card-label {
-          color: #64748b;
-          font-weight: 500;
-        }
-        .card-value {
-          color: #0f172a;
-          font-weight: 600;
-          text-align: right;
-        }
-        .highlight {
-          color: #b46900;
-          font-size: 16px;
-        }
-        .msg-personalizada {
-          background-color: #fef3c7;
-          border-left: 4px solid #ee9c00;
-          padding: 12px 16px;
-          margin: 20px 0;
-          font-size: 14px;
-          color: #78350f;
-          border-radius: 0 4px 4px 0;
-        }
-        .assinatura {
-          margin-top: 20px;
-          font-size: 14px;
-          color: #334155;
-          line-height: 1.6;
-        }
-        .anexo-info {
-          font-size: 13px;
-          color: #64748b;
-          margin-top: 24px;
-          padding-top: 16px;
-          border-top: 1px dashed #cbd5e1;
-        }
-        .footer {
-          background-color: #f8fafc;
-          padding: 20px 32px;
-          text-align: center;
-          font-size: 12px;
-          color: #94a3b8;
-          border-top: 1px solid #e2e8f0;
-        }
-      </style>
     </head>
-    <body>
-      <div class="container">
-        <div class="header">
-          <h1>LG MANUTENÇÃO INDUSTRIAL</h1>
-          <p>Orçamento Oficial</p>
-        </div>
-        <div class="content">
-          ${saudacaoFinal.trim() ? `<div class="greeting">${textoParaHtml(saudacaoFinal)}</div>` : ''}
-          <div class="lead">${textoParaHtml(corpoFinal)}</div>
+    <body style="margin: 0; padding: 24px; background-color: #ffffff; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; color: #1e293b;">
+      <div style="max-width: 640px; text-align: left;">
+        ${saudacaoFinal.trim() ? `<p style="margin: 0 0 12px 0; font-weight: 600; color: #0f172a;">${textoParaHtml(saudacaoFinal)}</p>` : ''}
+        <div style="margin: 0 0 16px 0; color: #1e293b;">${textoParaHtml(corpoFinal)}</div>
 
-          ${opts.mensagemPersonalizada ? `
-            <div class="msg-personalizada">
-              <strong>Observação:</strong><br>
-              ${textoParaHtml(opts.mensagemPersonalizada)}
-            </div>
-          ` : ''}
+        ${opts.mensagemPersonalizada ? `<div style="margin: 0 0 16px 0; color: #1e293b;">${textoParaHtml(opts.mensagemPersonalizada)}</div>` : ''}
 
-          ${incluirResumoFinal ? `
-            <div class="card">
-              <div class="card-row">
-                <span class="card-label">Orçamento:</span>
-                <span class="card-value">Nº ${escaparHtml(String(orc.numero))}</span>
-              </div>
-              <div class="card-row">
-                <span class="card-label">Cliente / Empresa:</span>
-                <span class="card-value">${escaparHtml(empresaNome)}</span>
-              </div>
-              ${orc.maquina ? `
-                <div class="card-row">
-                  <span class="card-label">Equipamento / Máquina:</span>
-                  <span class="card-value">${escaparHtml(orc.maquina)}</span>
-                </div>
-              ` : ''}
-              <div class="card-row">
-                <span class="card-label">Serviço:</span>
-                <span class="card-value">${escaparHtml(tituloDesc)}</span>
-              </div>
-              <div class="card-row">
-                <span class="card-label">Prazo de Execução:</span>
-                <span class="card-value">${escaparHtml(prazoTexto)}</span>
-              </div>
-              <div class="card-row">
-                <span class="card-label">Valor Total:</span>
-                <span class="card-value highlight">${escaparHtml(valorFormatado)}</span>
-              </div>
-            </div>
-          ` : ''}
-
-          ${assinaturaFinal.trim() ? `<div class="assinatura">${textoParaHtml(assinaturaFinal)}</div>` : ''}
-
-          <div class="anexo-info">
-            📎 <strong>Documento em anexo:</strong> O detalhamento completo dos serviços, peças e termos está disponível no arquivo <code>${escaparHtml(nomeArquivo)}</code> anexado a esta mensagem.
-          </div>
-        </div>
-        <div class="footer">
-          <p>LG Manutenção Industrial &bull; Sorocaba - SP</p>
-        </div>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse; border-top: 1px solid #e2e8f0; margin-top: 24px;">
+          <tr>
+            <td style="width: 64px; vertical-align: top; padding-top: 16px; padding-right: 12px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 52px; height: 52px; border-radius: 50%; background-color: #111317; border: 2px solid #ee9c00; border-collapse: separate;">
+                <tr>
+                  <td align="center" valign="middle" style="font-family: Georgia, 'Times New Roman', serif; font-size: 14px; font-weight: 700; color: #ffffff; letter-spacing: -0.5px;">
+                    L.G.
+                  </td>
+                </tr>
+              </table>
+            </td>
+            <td style="vertical-align: middle; padding-top: 16px;">
+              <div style="font-weight: 700; font-size: 14px; color: #0f172a; line-height: 1.4;">L.G. Manutenção Industrial</div>
+              ${assinaturaFinal.trim() ? `<div style="font-size: 13px; color: #475569; line-height: 1.5; margin-top: 2px;">${textoParaHtml(assinaturaFinal)}</div>` : ''}
+              <div style="font-size: 12px; color: #64748b; margin-top: 4px;">${dataAtual}</div>
+            </td>
+          </tr>
+        </table>
       </div>
     </body>
     </html>
