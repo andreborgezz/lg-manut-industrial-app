@@ -7,6 +7,7 @@ import { solicitanteRoutes } from './solicitante.routes'
 import { pdfRoutes } from './pdf.routes'
 import { authRoutes } from './auth.routes'
 import { configuracaoEmailRoutes } from './configuracaoEmail.routes'
+import { internoRoutes } from './interno.routes'
 import { autenticar } from '../middlewares/autenticar'
 import { AppError } from '../utils/errors'
 
@@ -23,6 +24,9 @@ const limitadorApi = rateLimit({
 
 // Auth: sem middleware de autenticação
 routes.use('/auth', authRoutes)
+
+// Rotas internas de monitoramento (autenticação própria via x-monitor-token)
+routes.use('/interno', internoRoutes)
 
 // Todas as demais rotas requerem autenticação
 routes.use(autenticar)
